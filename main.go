@@ -57,7 +57,7 @@ func (a *FileEntropyAnalyzer) Analyze(path string) (*EntropyReport, error) {
 	defer f.Close()
 
 	hasher := sha256.New()
-	var counts [256]int
+	var counts [256]int64
 	var total int64
 	var printable int64
 	var nulls int64
@@ -116,7 +116,7 @@ func (a *FileEntropyAnalyzer) Analyze(path string) (*EntropyReport, error) {
 	return report, nil
 }
 
-func shannonEntropy(counts []int, total int64) float64 {
+func shannonEntropy(counts []int64, total int64) float64 {
 	if total <= 0 {
 		return 0.0
 	}
@@ -135,13 +135,13 @@ func shannonEntropy(counts []int, total int64) float64 {
 	return entropy
 }
 
-func makeTopBytes(counts []int, limit int) []ByteFrequency {
+func makeTopBytes(counts []int64, limit int) []ByteFrequency {
 	rows := make([]ByteFrequency, 0, 256)
 	for i, count := range counts {
 		if count > 0 {
 			rows = append(rows, ByteFrequency{
 				Byte:  i,
-				Count: count,
+				Count: int(count),
 			})
 		}
 	}
@@ -219,6 +219,9 @@ func parseArgs(args []string) (*Config, error) {
 				return nil, errors.New("invalid value for --chunk-size")
 			}
 			cfg.ChunkSize = parsed
+		case "--version", "-v":
+			fmt.Fprintf(os.Stderr, "entropy-inspector version 1.0.0\n")
+			os.Exit(0)
 		case "--help", "-h":
 			printHelp()
 			os.Exit(0)
@@ -241,15 +244,16 @@ func parseArgs(args []string) (*Config, error) {
 }
 
 func printHelp() {
-	fmt.Println("entropy-inspector")
-	fmt.Println()
-	fmt.Println("Usage:")
-	fmt.Println("  entropy-inspector [--json] [--chunk-size N] <path>")
-	fmt.Println()
-	fmt.Println("Options:")
-	fmt.Println("  --json            output JSON")
-	fmt.Println("  --chunk-size N    read chunk size in bytes")
-	fmt.Println("  --help, -h        show help")
+	fmt.Fprintln(os.Stderr, "entropy-inspector")
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Usage:")
+	fmt.Fprintln(os.Stderr, "  entropy-inspector [--json] [--chunk-size N] <path>")
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Options:")
+	fmt.Fprintln(os.Stderr, "  --json            output JSON")
+	fmt.Fprintln(os.Stderr, "  --chunk-size N    read chunk size in bytes")
+	fmt.Fprintln(os.Stderr, "  --version, -v     show version")
+	fmt.Fprintln(os.Stderr, "  --help, -h        show help")
 }
 
 func main() {
